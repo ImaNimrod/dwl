@@ -1300,7 +1300,8 @@ createmon(struct wl_listener *listener, void *data)
 	/* Some monitors disconnect when they are turned off and reconnect shortly
 	 * after, so keep outputs that were turned off disabled. */
 	if (!monoff(wlr_output)) {
-		wlr_output_state_set_mode(&state, wlr_output_preferred_mode(wlr_output));
+		if (!(state.committed & WLR_OUTPUT_STATE_MODE))
+			wlr_output_state_set_mode(&state, wlr_output_preferred_mode(wlr_output));
 		wlr_output_state_set_enabled(&state, 1);
 	}
 	wlr_output_commit_state(wlr_output, &state);
