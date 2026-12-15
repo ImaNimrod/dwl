@@ -2022,7 +2022,9 @@ int
 keyrepeat(void *data)
 {
 	KeyboardGroup *group = data;
-	if (locked || group->wlr_group->keyboard.repeat_info.rate <= 0)
+	/* a vt switch takes the keyboard mid-press and the release never arrives */
+	if (locked || group->wlr_group->keyboard.repeat_info.rate <= 0
+			|| (session && !session->active))
 		return 0;
 
 	wl_event_source_timer_update(group->key_repeat_source,
