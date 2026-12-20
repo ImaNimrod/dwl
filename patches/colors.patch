@@ -1,0 +1,85 @@
+diff --git a/config.def.h b/config.def.h
+index fd9bda2..2ea6efc 100644
+--- a/config.def.h
++++ b/config.def.h
+@@ -12,6 +12,7 @@ static const unsigned int gappx             = 10; /* gap pixel between windows *
+ static const unsigned int borderpx          = 2;  /* border pixel of windows */
+ static const int showbar                    = 1; /* 0 means no bar */
+ static const int topbar                     = 1; /* 0 means bottom bar */
++static const char *colors_file             = "/home/filler/.cache/dwl-colors"; /* change the username */
+ static const char *fonts[]                  = {"Mononoki Nerd Font:size=18"};
+ static const float rootcolor[]              = COLOR(0x000000ff);
+ 
+diff --git a/dwl.c b/dwl.c
+index ed7f7a0..d23c9fa 100644
+--- a/dwl.c
++++ b/dwl.c
+@@ -348,6 +348,7 @@ static void pointerfocus(Client *c, struct wlr_surface *surface,
+ 		double sx, double sy, uint32_t time);
+ static void powermgrsetmode(struct wl_listener *listener, void *data);
+ static void quit(const Arg *arg);
++static void reload_colors(const Arg *arg);
+ static void rendermon(struct wl_listener *listener, void *data);
+ static void requestdecorationmode(struct wl_listener *listener, void *data);
+ static void requeststartdrag(struct wl_listener *listener, void *data);
+@@ -364,6 +365,7 @@ static void setmon(Client *c, Monitor *m, uint32_t newtags);
+ static void setpsel(struct wl_listener *listener, void *data);
+ static void setsel(struct wl_listener *listener, void *data);
+ static void setup(void);
++static void sigusr2_handler(int signo);
+ static void spawn(const Arg *arg);
+ static void startdrag(struct wl_listener *listener, void *data);
+ static int statusin(int fd, unsigned int mask, void *data);
+@@ -2355,6 +2357,29 @@ quit(const Arg *arg)
+ 	wl_display_terminate(dpy);
+ }
+ 
++void
++reload_colors(const Arg *arg)
++{
++    FILE *f = fopen(colors_file, "r");
++    if (!f)
++        return;
++
++    for (int i = 0; i < (int)LENGTH(colors); i++) {
++        unsigned int fg, bg, border;
++
++        if (fscanf(f, "%8x %8x %8x", &fg, &bg, &border) != 3)
++            break;
++
++        colors[i][ColFg] = fg;
++        colors[i][ColBg] = bg;
++        colors[i][ColBorder] = border;
++    }
++
++    fclose(f);
++    drawbars();
++}
++
++
+ void
+ rendermon(struct wl_listener *listener, void *data)
+ {
+@@ -2652,6 +2677,10 @@ setup(void)
+ 	for (i = 0; i < (int)LENGTH(sig); i++)
+ 		sigaction(sig[i], &sa, NULL);
+ 
++    sa = (struct sigaction) { .sa_flags = SA_RESTART, .sa_handler = sigusr2_handler };
++    sigemptyset(&sa.sa_mask);
++
++    sigaction(SIGUSR2, &sa, NULL);
+ 
+ 	wlr_log_init(log_level, NULL);
+ 
+@@ -2873,6 +2902,11 @@ setup(void)
+ #endif
+ }
+ 
++static void sigusr2_handler(int signo) {
++    //reload_colors_pending = 1;
++    reload_colors(NULL);
++}
++
+ void
+ spawn(const Arg *arg)
+ {
